@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>LEGEND OF ASTERIA - Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#top{position:fixed;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.panel{background:linear-gradient(145deg,rgba(10,22,38,.92),rgba(24,43,61,.88));border:1px solid rgba(231,193,103,.65);border-radius:13px;padding:9px 11px;box-shadow:0 5px 20px #0005}
+#party{min-width:175px;font-size:12px;line-height:1.6}#title{font-weight:900;letter-spacing:.08em;color:#f5d68b;font-size:12px;text-align:right}
+.bar{height:7px;background:#3a4654;border-radius:8px;overflow:hidden;margin:2px 0 5px}.fill{height:100%;background:linear-gradient(90deg,#39c879,#a7f28e);width:100%}.mp{background:linear-gradient(90deg,#318fe7,#8dd8ff)}
+#hint{position:fixed;top:105px;left:50%;transform:translateX(-50%);background:#081522b8;padding:7px 12px;border-radius:20px;font-size:12px;white-space:nowrap;pointer-events:none}
+#controls{position:fixed;left:0;right:0;bottom:calc(15px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#stick{width:124px;height:124px;border-radius:50%;background:#dbeaff22;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;left:36px;top:36px;background:#e6f2ffbb;border:2px solid #fff;box-shadow:0 3px 12px #0006}
+.actions{display:flex;gap:10px;align-items:end;pointer-events:auto}
+button{border:1px solid #f2d28a;background:linear-gradient(145deg,#34516d,#142b43);color:#fff;border-radius:50%;width:66px;height:66px;font-weight:800;font-size:12px;box-shadow:0 4px 12px #0008;touch-action:manipulation}
+button:active{transform:scale(.94);filter:brightness(1.3)}#interact{width:56px;height:56px;background:linear-gradient(145deg,#9b6c2b,#513416)}
+#battle{position:fixed;inset:0;background:linear-gradient(180deg,#07111ac9,#07111af2);display:none;align-items:end;justify-content:center;padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+#battle .box{width:min(100%,520px);border:1px solid #e8c678;border-radius:18px;background:linear-gradient(145deg,#142a40,#091827);padding:16px;box-shadow:0 10px 40px #000b}
+#battle h2{margin:0 0 8px;color:#f6d58b;font-size:19px}#battle p{margin:4px 0 12px;font-size:13px;color:#d5e1ed}
+.battleBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.battleBtns button{width:auto;height:48px;border-radius:10px;font-size:13px}
+#log{min-height:38px;font-size:12px;color:#ffe7ad;margin:8px 0}
+#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#101f30ee;border:1px solid #eacb83;border-radius:14px;padding:18px 20px;text-align:center;display:none;width:85%;max-width:360px;box-shadow:0 10px 40px #000b}
+#toast button{border-radius:10px;width:auto;height:42px;padding:0 18px;margin-top:12px}
+#footer{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom,0px));left:12px;font-size:10px;color:#ffffffa8;text-shadow:0 2px 4px #000;pointer-events:none}
+@media(min-width:700px){#controls{max-width:600px;left:50%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top">
+ <div class="panel" id="party">
+  <b style="color:#f6d58b">N原 <span style="color:#fff">剣士 Lv.1</span></b>
+  <div>HP <span id="hp1">120</span>/120</div><div class="bar"><div class="fill" id="hpbar1"></div></div>
+  <b style="color:#9dd8ff">ゲイハッカー <span style="color:#fff">魔法使い Lv.1</span></b>
+  <div>HP <span id="hp2">80</span>/80　MP 60</div><div class="bar"><div class="fill mp"></div></div>
+ </div>
+ <div class="panel" id="title">LEGEND OF ASTERIA<br><span style="font-size:10px;color:#d7e3ee">FIELD PROTOTYPE v0.1</span></div>
+</div>
+<div id="hint">草原を探索しよう　・　敵に近づくと戦闘</div>
+<div id="footer">左のパッド：移動 ／ 右のボタン：調べる</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div class="actions"><button id="interact">調べる</button></div>
+</div>
+<div id="battle"><div class="box">
+ <h2 id="battleTitle">モンスターが現れた！</h2><p id="battleDesc">ターン制コマンドバトル</p>
+ <div id="log">どうする？</div>
+ <div class="battleBtns">
+  <button id="attack">⚔ 攻撃</button><button id="magic">✦ 魔法</button>
+  <button id="ult1">「…だってな。」</button><button id="ult2">「卑怯者」</button>
+ </div>
+ <button id="run" style="width:100%;height:42px;border-radius:10px;margin-top:9px">逃げる</button>
+ </div></div>
+<div id="toast"><div id="toastText"></div><button id="closeToast">閉じる</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8e2);scene.fog=new THREE.Fog(0x9bc8e2,24,68);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x52613d,2));
+const sun=new THREE.DirectionalLight(0xffedca,2.2);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,rough=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const grass=mat(0x477d43),pathmat=mat(0xb5a071),trunk=mat(0x65452d),leaf=mat(0x286044),gold=mat(0xe7bd64),blue=mat(0x315f91),skin=mat(0xe0b38f),dark=mat(0x263344),steel=mat(0xb9c9d4),purple=mat(0x7258b5);
+function box(parent,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,r,m,x,y,z){const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(5,65),pathmat);path.rotation.x=-Math.PI/2;path.position.set(0,-.045,-13);scene.add(path);
+// castle silhouette
+const castle=new THREE.Group();scene.add(castle);castle.position.set(0,0,-39);
+box(castle,12,5,4,mat(0x9aabb7),0,2.5,0);for(let x of [-5,5]){box(castle,2,9,2,mat(0x8799a8),x,4.5,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.5,2.5,4),mat(0x4a6682));roof.position.set(x,10,0);roof.rotation.y=Math.PI/4;castle.add(roof)}
+box(castle,3,3,1,mat(0x334b60),0,1.5,2.1);
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,1.5,7),trunk);t.position.y=.75;t.castShadow=true;g.add(t);for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(1.1-i*.13,2,7),leaf);l.position.y=1.7+i*.8;l.castShadow=true;g.add(l)}}
+for(let i=0;i<42;i++){let x=(Math.random()-.5)*48,z=-35+Math.random()*55;if(Math.abs(x)<4&&z>-40&&z<12)continue;tree(x,z,.7+Math.random()*.8)}
+function makeHero(kind){const g=new THREE.Group();const isMage=kind==='mage';const robe=isMage?purple:blue;
+const torso=box(g,.66,.85,.38,robe,0,1.22,0);box(g,.7,.13,.42,gold,0,.85,0);sphere(g,.27,skin,0,1.92,0);sphere(g,.29,isMage?dark:mat(0x4b3028),0,2.08,-.015);
+box(g,.16,.68,.2,robe,-.48,1.28,0).rotation.z=-.12;box(g,.16,.68,.2,robe,.48,1.28,0).rotation.z=.12;
+box(g,.22,.72,.24,dark,-.2,.38,0);box(g,.22,.72,.24,dark,.2,.38,0);
+if(!isMage){const sword=box(g,.1,1.12,.12,steel,.58,1.3,0);sword.rotation.z=-.2;box(g,.25,.1,.18,gold,.58,.85,0)}
+else{box(g,.09,1.45,.09,trunk,.65,1.1,0);sphere(g,.24,mat(0x65cfff,.3),.65,1.9,0);sphere(g,.12,mat(0xc7f6ff,.2),.65,1.9,.08)}
+g.userData.kind=kind;return g}
+const hero=makeHero('hero');hero.position.set(-.8,0,4);scene.add(hero);
+const companion=makeHero('mage');companion.scale.setScalar(.88);companion.position.set(.9,0,5);scene.add(companion);
+function monster(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);sphere(g,.72,mat(0x6f9b55),0,.85,0);sphere(g,.42,mat(0x7cae5e),0,1.45,0);sphere(g,.09,mat(0xffe58a),-.18,1.52,.36);sphere(g,.09,mat(0xffe58a),.18,1.52,.36);for(let s of [-1,1]){box(g,.22,.7,.22,mat(0x4e6f43),s*.48,.35,0)}return g}
+const enemies=[monster(4,-8),monster(-6,-18),monster(7,-29)];
+let enemyIndex=0, battle=false, hp1=120,hp2=80,damageBank=0, gameWon=false, dead=false;
+const $=s=>document.querySelector(s);
+function updateUI(){$('#hp1').textContent=Math.max(0,hp1);$('#hp2').textContent=Math.max(0,hp2);$('#hpbar1').style.width=Math.max(0,hp1)/120*100+'%'}
+function toast(t){$('#toastText').innerHTML=t;$('#toast').style.display='block'}
+$('#closeToast').onclick=()=>$('#toast').style.display='none';
+function startBattle(){if(battle||gameWon||dead||enemyIndex>=enemies.length)return;battle=true;$('#battle').style.display='flex';$('#battleTitle').textContent='グリーンスライムが現れた！';$('#battleDesc').textContent='N原とゲイハッカーのターン！';$('#log').textContent='行動を選んでください。'}
+function endBattle(msg){battle=false;$('#battle').style.display='none';enemies[enemyIndex].visible=false;enemyIndex++;toast(msg);if(enemyIndex>=enemies.length)gameWon=true}
+function enemyTurn(){if(!battle)return;const dmg=12+Math.floor(Math.random()*9);damageBank+=dmg;hp1-=dmg;updateUI();$('#log').textContent='敵の攻撃！ N原に'+dmg+'ダメージ！';if(hp1<=0){dead=true;$('#log').textContent='N原は倒れた……';setTimeout(()=>{battle=false;$('#battle').style.display='none';toast('N原は倒れてしまった……<br>リロードすると最初から遊べるよ。')},650)}}
+$('#attack').onclick=()=>{if(!battle)return;$('#log').textContent='N原の攻撃！ スライムに35ダメージ！';setTimeout(enemyTurn,450)};
+$('#magic').onclick=()=>{if(!battle)return;$('#log').textContent='ゲイハッカーの魔法！ スライムに45ダメージ！';setTimeout(enemyTurn,450)};
+$('#ult1').onclick=()=>{if(!battle)return;$('#log').textContent='N原「…だってな。」';setTimeout(()=>endBattle('究極奥義が発動！<br>すべての敵が消滅した。<br><b>強制クリア！！</b>'),500)};
+$('#ult2').onclick=()=>{if(!battle)return;hp2=80;hp1-=damageBank;updateUI();$('#log').textContent='ゲイハッカー「卑怯者」！ '+damageBank+'ダメージをN原に転嫁！';if(hp1<=0){dead=true;setTimeout(()=>{battle=false;$('#battle').style.display='none';toast('ゲイハッカーは無傷。N原は倒れた……')},650)}else setTimeout(enemyTurn,500)};
+$('#run').onclick=()=>{if(!battle)return;battle=false;$('#battle').style.display='none';toast('うまく逃げ切った！')};
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},stick=$('#stick'),nub=$('#nub'),activePointer=null;
+stick.addEventListener('pointerdown',e=>{activePointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveJoy(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===activePointer)moveJoy(e)});
+function moveJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=39;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+function resetJoy(){joy={x:0,y:0};activePointer=null;nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+$('#interact').onclick=()=>{if(battle)return;toast('アステリア草原<br>遠くに王城が見える。<br>スライムに近づくと戦闘が始まる！')};
+const clock=new THREE.Clock();let lastBattle=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+if(!battle&&!gameWon&&!dead){let x=joy.x+(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);let z=joy.y+(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}hero.position.x+=x*dt*5;hero.position.z+=z*dt*5;hero.position.x=THREE.MathUtils.clamp(hero.position.x,-22,22);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-42,18);if(l>.1){hero.rotation.y=Math.atan2(x,z);hero.position.y=Math.abs(Math.sin(performance.now()*.012))*.06}
+const target=new THREE.Vector3(hero.position.x+.9,0,hero.position.z+1.2);companion.position.lerp(target,Math.min(1,dt*3));companion.rotation.y=hero.rotation.y;
+camera.position.lerp(new THREE.Vector3(hero.position.x,7.5,hero.position.z+10.5),Math.min(1,dt*3));camera.lookAt(hero.position.x,1,hero.position.z-2);
+if(enemyIndex<enemies.length&&hero.position.distanceTo(enemies[enemyIndex].position)<2.4&&performance.now()-lastBattle>1300){lastBattle=performance.now();startBattle()}}
+renderer.render(scene,camera)}
+camera.position.set(0,8,15);camera.lookAt(0,1,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
